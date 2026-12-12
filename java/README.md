@@ -14,10 +14,18 @@ Maven:
 </dependency>
 ```
 
-Gradle:
+Gradle (Kotlin DSL, `build.gradle.kts`):
 
 ```kotlin
-implementation("br.com.nocki:nocki-sdk:0.1.1")
+repositories { mavenCentral() }
+dependencies { implementation("br.com.nocki:nocki-sdk:0.1.1") }
+```
+
+Gradle (Groovy, `build.gradle`):
+
+```groovy
+repositories { mavenCentral() }
+dependencies { implementation 'br.com.nocki:nocki-sdk:0.1.1' }
 ```
 
 ## Quick start
