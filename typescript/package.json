@@ -1,8 +1,9 @@
 {
   "name": "@nocki/sdk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Official Nocki SDK for bots: REST API, signed interactions and a sharded gateway.",
   "license": "MIT",
+  "author": "HebeGrid",
   "keywords": [
     "nocki",
     "bot",
@@ -11,7 +12,7 @@
     "gateway",
     "slash-commands"
   ],
-  "homepage": "https://nocki.app/applications/docs/sdks",
+  "homepage": "https://github.com/Banibu/nocki-sdk/tree/main/typescript#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Banibu/nocki-sdk.git",

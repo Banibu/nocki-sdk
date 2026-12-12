@@ -1,4 +1,4 @@
-package app.nocki.sdk;
+package br.com.nocki.sdk;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

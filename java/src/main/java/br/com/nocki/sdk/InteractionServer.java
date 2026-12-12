@@ -1,4 +1,4 @@
-package app.nocki.sdk;
+package br.com.nocki.sdk;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
@@ -30,7 +30,7 @@ import java.util.logging.Logger;
  * <p>With another web framework, call {@link #handle(byte[], Map)} from your route.
  */
 public final class InteractionServer {
-    private static final Logger LOG = Logger.getLogger("app.nocki.sdk");
+    private static final Logger LOG = Logger.getLogger("br.com.nocki.sdk");
 
     /** Answers a delivery. You have 3 seconds: slow work answers {@link Response#defer()} and follows up. */
     @FunctionalInterface

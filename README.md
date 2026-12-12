@@ -12,7 +12,7 @@ Official SDKs for building Nocki bots. Every SDK has the same three pieces:
 | Go 1.22+ | `go get github.com/Banibu/nocki-sdk/go` | [`go`](go) |
 | TypeScript / JavaScript (Node 22+) | `npm install @nocki/sdk` | [`typescript`](typescript) |
 | Python 3.10+ | `pip install nocki` | [`python`](python) |
-| Java 17+ | `app.nocki:nocki-sdk` (Maven Central) | [`java`](java) |
+| Java 17+ | `br.com.nocki:nocki-sdk` (Maven Central) | [`java`](java) |
 
 Each folder has a README with a quick start and a complete example bot.
 Full API documentation: `/applications/docs` on your Nocki.

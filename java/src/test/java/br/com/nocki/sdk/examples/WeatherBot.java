@@ -1,13 +1,13 @@
-package app.nocki.sdk.examples;
+package br.com.nocki.sdk.examples;
 
-import app.nocki.sdk.Command;
-import app.nocki.sdk.Components;
-import app.nocki.sdk.Gateway;
-import app.nocki.sdk.Interaction;
-import app.nocki.sdk.InteractionServer;
-import app.nocki.sdk.Message;
-import app.nocki.sdk.NockiClient;
-import app.nocki.sdk.Response;
+import br.com.nocki.sdk.Command;
+import br.com.nocki.sdk.Components;
+import br.com.nocki.sdk.Gateway;
+import br.com.nocki.sdk.Interaction;
+import br.com.nocki.sdk.InteractionServer;
+import br.com.nocki.sdk.Message;
+import br.com.nocki.sdk.NockiClient;
+import br.com.nocki.sdk.Response;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.util.List;

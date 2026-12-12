@@ -4,12 +4,12 @@ build-backend = "hatchling.build"
 
 [project]
 name = "nocki"
-version = "0.1.0"
+version = "0.1.1"
 description = "Official Nocki SDK for bots: REST API, signed interactions and a sharded gateway."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
-authors = [{ name = "Nocki" }]
+authors = [{ name = "HebeGrid" }]
 keywords = ["nocki", "bot", "sdk", "chat"]
 classifiers = [
   "Development Status :: 4 - Beta",
@@ -25,7 +25,7 @@ classifiers = [
 dependencies = ["aiohttp>=3.9", "cryptography>=42"]
 
 [project.urls]
-Documentation = "https://nocki.app/applications/docs/sdks"
+Documentation = "https://github.com/Banibu/nocki-sdk/tree/main/python#readme"
 Source = "https://github.com/Banibu/nocki-sdk"
 
 [tool.hatch.build.targets.wheel]

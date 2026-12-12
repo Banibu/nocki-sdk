@@ -8,22 +8,22 @@ Maven:
 
 ```xml
 <dependency>
-  <groupId>app.nocki</groupId>
+  <groupId>br.com.nocki</groupId>
   <artifactId>nocki-sdk</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1</version>
 </dependency>
 ```
 
 Gradle:
 
 ```kotlin
-implementation("app.nocki:nocki-sdk:0.1.0")
+implementation("br.com.nocki:nocki-sdk:0.1.1")
 ```
 
 ## Quick start
 
 ```java
-import app.nocki.sdk.*;
+import br.com.nocki.sdk.*;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.util.List;
@@ -60,7 +60,7 @@ Using Spring, Javalin or another framework? Call
 - `Components`, `Command`, `Message`: builders for the API's JSON.
 
 A complete example is in
-[`src/test/java/app/nocki/sdk/examples/WeatherBot.java`](src/test/java/app/nocki/sdk/examples/WeatherBot.java).
+[`src/test/java/br/com/nocki/sdk/examples/WeatherBot.java`](src/test/java/br/com/nocki/sdk/examples/WeatherBot.java).
 Documentation: `/applications/docs` on your Nocki.
 
 Tests: `mvn test`. License: MIT.

@@ -1,4 +1,4 @@
-package app.nocki.sdk;
+package br.com.nocki.sdk;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;

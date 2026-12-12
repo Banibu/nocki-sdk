@@ -1,4 +1,4 @@
-package app.nocki.sdk;
+package br.com.nocki.sdk;
 
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;

@@ -1,4 +1,4 @@
-package app.nocki.sdk;
+package br.com.nocki.sdk;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -45,7 +45,7 @@ public final class Gateway {
     /** Closes that retrying cannot fix: invalid token, shard or intents. */
     static final Set<Integer> FATAL_CODES = Set.of(4004, 4010, 4011, 4013, 4014);
 
-    private static final Logger LOG = Logger.getLogger("app.nocki.sdk");
+    private static final Logger LOG = Logger.getLogger("br.com.nocki.sdk");
 
     /** A received event. {@code seq} is the stream position RESUME uses. */
     public record Event(int shard, String name, String seq, Object data) {}
