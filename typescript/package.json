@@ -1,0 +1,53 @@
+{
+  "name": "@nocki/sdk",
+  "version": "0.1.0",
+  "description": "Official Nocki SDK for bots: REST API, signed interactions and a sharded gateway.",
+  "license": "MIT",
+  "keywords": [
+    "nocki",
+    "bot",
+    "sdk",
+    "chat",
+    "gateway",
+    "slash-commands"
+  ],
+  "homepage": "https://nocki.app/applications/docs/sdks",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Banibu/nocki-sdk.git",
+    "directory": "typescript"
+  },
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "example": "npm run build && tsc -p tsconfig.examples.json && node dist-examples/examples/dice.js",
+    "prepublishOnly": "npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/ws": "^8.5.13",
+    "typescript": "^5.6.3",
+    "vitest": "^4.1.10",
+    "ws": "^8.18.0"
+  }
+}

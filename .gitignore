@@ -1,0 +1,7 @@
+node_modules/
+dist/
+dist-examples/
+target/
+__pycache__/
+*.egg-info/
+.venv/

@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nocki"
+version = "0.1.0"
+description = "Official Nocki SDK for bots: REST API, signed interactions and a sharded gateway."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Nocki" }]
+keywords = ["nocki", "bot", "sdk", "chat"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Framework :: AsyncIO",
+  "Intended Audience :: Developers",
+  "Natural Language :: English",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Typing :: Typed",
+]
+# Two dependencies: aiohttp covers REST, the gateway WebSocket and the
+# interactions server; cryptography checks the Ed25519 signature.
+dependencies = ["aiohttp>=3.9", "cryptography>=42"]
+
+[project.urls]
+Documentation = "https://nocki.app/applications/docs/sdks"
+Source = "https://github.com/Banibu/nocki-sdk"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nocki"]
