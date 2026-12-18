@@ -130,7 +130,7 @@ func (g *Gateway) Run(ctx context.Context) error {
 }
 
 func (g *Gateway) url() string {
-	base := strings.TrimRight(g.BaseURL, "/")
+	base := resolveBaseURL(g.BaseURL)
 	base = strings.Replace(base, "https://", "wss://", 1)
 	base = strings.Replace(base, "http://", "ws://", 1)
 	return base + "/api/public/v1/gateway"

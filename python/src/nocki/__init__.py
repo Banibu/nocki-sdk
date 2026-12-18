@@ -28,7 +28,7 @@ from .server import MAX_TIMESTAMP_AGE, InteractionServer, parse_public_key, veri
 from .types import *  # noqa: F401,F403  (builders and constants)
 from .types import Interaction, Response
 
-__version__ = "0.1.1"
+__version__ = "0.2.0"
 
 __all__ = [
     "APIError",
@@ -49,4 +49,8 @@ __all__ = [
     "verify",
     "Interaction",
     "Response",
+    "Permissions",
+    "CommandBuilder",
+    "MessageBuilder",
+    "ModalBuilder",
 ]

@@ -11,7 +11,7 @@ from typing import Any, Awaitable, Callable, Union
 
 import aiohttp
 
-from .client import Client
+from .client import Client, resolve_base_url
 
 INTENT_SERVERS = 1 << 0
 #: Privileged: enable it in the portal.
@@ -82,16 +82,21 @@ class Gateway:
 
     def __init__(
         self,
-        base_url: str,
-        token: str,
+        token_or_base_url: str,
+        token: str | None = None,
         *,
+        base_url: str | None = None,
         intents: int = INTENT_SERVERS,
         shards: int = 0,
         only_shards: list[int] | None = None,
         handler: EventHandler | None = None,
     ):
-        self.base_url = base_url.rstrip("/")
-        self.token = token
+        if token is None:
+            self.token = token_or_base_url
+            self.base_url = resolve_base_url(base_url)
+        else:
+            self.token = token
+            self.base_url = resolve_base_url(token_or_base_url)
         self.intents = intents
         #: 0 asks GET /gateway/bot how many to use.
         self.shards = shards

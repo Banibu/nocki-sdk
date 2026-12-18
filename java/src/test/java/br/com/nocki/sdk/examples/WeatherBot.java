@@ -28,17 +28,24 @@ public final class WeatherBot {
             "Amsterdam", "Berlin", "Lisbon", "London", "Madrid", "New York", "Paris", "Recife", "São Paulo", "Tokyo");
 
     public static void main(String[] args) throws Exception {
-        String url = System.getenv("NOCKI_URL");
+        String url = System.getenv("NOCKI_API");
+        if (url == null || url.isBlank()) url = System.getenv("NOCKI_URL");
+        if (url == null || url.isBlank()) url = "https://api.nocki.com.br";
         String token = System.getenv("NOCKI_BOT_TOKEN");
+        String appId = System.getenv("NOCKI_APP_ID");
+        String publicKey = System.getenv("NOCKI_PUBLIC_KEY");
+        if (token == null || token.isBlank() || appId == null || appId.isBlank() || publicKey == null || publicKey.isBlank()) {
+            throw new IllegalStateException("Set NOCKI_APP_ID, NOCKI_BOT_TOKEN, and NOCKI_PUBLIC_KEY (shown in the Developer Portal)");
+        }
         NockiClient client = new NockiClient(url, token);
 
-        client.setGlobalCommands(System.getenv("NOCKI_APP_ID"), List.of(
+        client.setGlobalCommands(appId, List.of(
                 Command.of("weather", "Weather in a city")
                         .option(Command.Option.string("city", "Which city").required().autocomplete()),
                 Command.of("poll", "Start a yes/no poll")
                         .option(Command.Option.string("question", "What to ask").required())));
 
-        InteractionServer server = new InteractionServer(System.getenv("NOCKI_PUBLIC_KEY"))
+        InteractionServer server = new InteractionServer(publicKey)
                 .autocomplete("weather", in -> {
                     String typed = in.focused().getValue().toLowerCase(Locale.ROOT);
                     List<Map.Entry<String, ?>> choices = CITIES.stream()

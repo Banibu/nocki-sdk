@@ -24,6 +24,18 @@ import java.util.function.Consumer;
  */
 public final class NockiClient {
     static final String USER_AGENT = "nocki-sdk-java/0.1";
+    public static final String DEFAULT_BASE_URL = "https://api.nocki.com.br";
+
+    static String resolveBaseUrl(String baseUrl) {
+        String candidate = baseUrl;
+        if (candidate == null || candidate.isBlank()) {
+            candidate = System.getenv("NOCKI_API");
+        }
+        if (candidate == null || candidate.isBlank()) {
+            candidate = DEFAULT_BASE_URL;
+        }
+        return candidate.replaceAll("/+$", "");
+    }
 
     private final String baseUrl;
     private final String token;
@@ -31,12 +43,17 @@ public final class NockiClient {
     private int maxRetries = 3;
     private Consumer<RateLimit> onRateLimit;
 
+    /** Connects to the official Nocki API (or {@code NOCKI_API} if set). */
+    public NockiClient(String token) {
+        this(null, token);
+    }
+
     public NockiClient(String baseUrl, String token) {
         this(baseUrl, token, HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build());
     }
 
     public NockiClient(String baseUrl, String token, HttpClient http) {
-        this.baseUrl = baseUrl.replaceAll("/+$", "");
+        this.baseUrl = resolveBaseUrl(baseUrl);
         this.token = token;
         this.http = http;
     }
@@ -128,6 +145,42 @@ public final class NockiClient {
         return list(request("GET", "/api/public/v1/servers/" + path(serverId) + "/channels", null, true), "channels");
     }
 
+    /** Creates a text or voice channel in the server (requires {@link Permissions#CHANNEL_CREATE}). */
+    public Map<String, Object> createChannel(String serverId, String name, String type) {
+        String kind = (type == null || type.isBlank()) ? "text" : type;
+        return Interaction.map(request("POST", "/api/public/v1/servers/" + path(serverId) + "/channels",
+                Map.of("name", name, "type", kind), true));
+    }
+
+    /** Lists members of a server (limit 1..200; pass 0 for default 50). */
+    public List<Map<String, Object>> members(String serverId, int limit) {
+        String query = limit > 0 ? "?limit=" + limit : "";
+        return list(request("GET", "/api/public/v1/servers/" + path(serverId) + "/members" + query, null, true), "members");
+    }
+
+    /** Lists the roles defined in a server. */
+    public List<Map<String, Object>> roles(String serverId) {
+        return list(request("GET", "/api/public/v1/servers/" + path(serverId) + "/roles", null, true), "roles");
+    }
+
+    /** Assigns a role to a server member (requires {@link Permissions#ROLE_MANAGE}). */
+    public void addMemberRole(String serverId, String userId, String roleId) {
+        request("PUT", "/api/public/v1/servers/" + path(serverId) + "/members/" + path(userId) + "/roles/" + path(roleId),
+                null, true);
+    }
+
+    /** Removes a role from a server member (requires {@link Permissions#ROLE_MANAGE}). */
+    public void removeMemberRole(String serverId, String userId, String roleId) {
+        request("DELETE", "/api/public/v1/servers/" + path(serverId) + "/members/" + path(userId) + "/roles/" + path(roleId),
+                null, true);
+    }
+
+    /** Reads recent messages in a text channel (limit 1..100; pass 0 for default 25). */
+    public List<Map<String, Object>> messages(String channelId, int limit) {
+        String query = limit > 0 ? "?limit=" + limit : "";
+        return list(request("GET", "/api/public/v1/channels/" + path(channelId) + "/messages" + query, null, true), "messages");
+    }
+
     /** Posts in the channel as the bot. */
     public Map<String, Object> sendMessage(String channelId, Message message) {
         return Interaction.map(request("POST", "/api/public/v1/channels/" + path(channelId) + "/messages", message, true));
@@ -136,6 +189,33 @@ public final class NockiClient {
     /** Replaces the text and/or components of one of the bot's messages. */
     public void editMessage(String channelId, String messageId, Message message) {
         request("PATCH", "/api/public/v1/channels/" + path(channelId) + "/messages/" + path(messageId), message, true);
+    }
+
+    /** Deletes a message (bot's own messages, or any message with {@link Permissions#MESSAGE_MANAGE}). */
+    public void deleteMessage(String channelId, String messageId) {
+        request("DELETE", "/api/public/v1/channels/" + path(channelId) + "/messages/" + path(messageId), null, true);
+    }
+
+    /** Adds an emoji reaction to a message as the bot. */
+    public void addReaction(String channelId, String messageId, String emoji) {
+        request("PUT", "/api/public/v1/channels/" + path(channelId) + "/messages/" + path(messageId) + "/reactions/" + path(emoji),
+                null, true);
+    }
+
+    /** Removes the bot's emoji reaction from a message. */
+    public void removeReaction(String channelId, String messageId, String emoji) {
+        request("DELETE", "/api/public/v1/channels/" + path(channelId) + "/messages/" + path(messageId) + "/reactions/" + path(emoji),
+                null, true);
+    }
+
+    /** Pins a message in the channel (requires {@link Permissions#MESSAGE_MANAGE}). */
+    public void pinMessage(String channelId, String messageId) {
+        request("PUT", "/api/public/v1/channels/" + path(channelId) + "/pins/" + path(messageId), null, true);
+    }
+
+    /** Unpins a message in the channel (requires {@link Permissions#MESSAGE_MANAGE}). */
+    public void unpinMessage(String channelId, String messageId) {
+        request("DELETE", "/api/public/v1/channels/" + path(channelId) + "/pins/" + path(messageId), null, true);
     }
 
     // --- commands ---

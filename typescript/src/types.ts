@@ -48,10 +48,30 @@ export interface Server {
   member_count: number;
 }
 
+export type ChannelType = "text" | "voice";
+
 export interface Channel {
   id: string;
   name: string;
-  type: string;
+  type: ChannelType | string;
+}
+
+export interface Member {
+  id: string;
+  username: string;
+  display_name?: string | null;
+  nickname?: string | null;
+  bot?: boolean;
+  role_ids: string[];
+}
+
+export interface Role {
+  id: string;
+  name: string;
+  color?: string;
+  position: number;
+  permissions: number;
+  is_default?: boolean;
 }
 
 /* --- components ----------------------------------------------------------- */
@@ -176,6 +196,12 @@ export class Interaction {
   get token() {
     return this.raw.token;
   }
+  get serverId() {
+    return this.raw.server_id;
+  }
+  get channelId() {
+    return this.raw.channel_id;
+  }
   get user() {
     return this.raw.user;
   }
@@ -184,6 +210,9 @@ export class Interaction {
   }
   get customId() {
     return this.raw.data.custom_id ?? "";
+  }
+  get values() {
+    return this.raw.data.values ?? [];
   }
 
   private option(name: string) {

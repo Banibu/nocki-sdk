@@ -14,9 +14,10 @@
 //
 // Usage (the portal shows all three keys):
 //
-//	NOCKI_API=http://localhost:8080 NOCKI_APP_ID=… NOCKI_BOT_TOKEN=nocki_bot_… NOCKI_PUBLIC_KEY=… go run ./cmd/examplebot
+//	NOCKI_APP_ID=… NOCKI_BOT_TOKEN=nocki_bot_… NOCKI_PUBLIC_KEY=… go run ./cmd/examplebot
 //
-// and set http://localhost:8787/interactions as the interactions URL. Without
+// Targets https://api.nocki.com.br by default (set NOCKI_API=http://localhost:8080 for local dev)
+// and set http://<host>:8787/interactions as the interactions URL. Without
 // NOCKI_PUBLIC_KEY, only the gateway runs.
 package main
 
@@ -36,7 +37,7 @@ import (
 )
 
 func main() {
-	api := env("NOCKI_API", "http://localhost:8080")
+	api := env("NOCKI_API", env("NOCKI_URL", "https://api.nocki.com.br"))
 	appID, token := os.Getenv("NOCKI_APP_ID"), os.Getenv("NOCKI_BOT_TOKEN")
 	if appID == "" || token == "" {
 		log.Fatal("set NOCKI_APP_ID and NOCKI_BOT_TOKEN (the portal shows both)")

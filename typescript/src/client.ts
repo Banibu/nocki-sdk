@@ -1,9 +1,18 @@
 // Client for the REST routes under /api/public/v1.
-import type { Channel, Command, Message, MessageData, Server } from "./types.js";
+import type { Channel, ChannelType, Command, Member, Message, MessageData, Role, Server } from "./types.js";
+
+/** Default Nocki API origin used when no custom baseUrl is provided. */
+export const DEFAULT_BASE_URL = "https://api.nocki.com.br";
+
+/** Resolves baseUrl from argument, NOCKI_API env var (when present), or DEFAULT_BASE_URL. */
+export function resolveBaseUrl(baseUrl?: string): string {
+  const envUrl = typeof process !== "undefined" ? process.env?.NOCKI_API : undefined;
+  return (baseUrl || envUrl || DEFAULT_BASE_URL).replace(/\/+$/, "");
+}
 
 export interface ClientOptions {
-  /** Your Nocki address, without a trailing slash: "https://nocki.example". */
-  baseUrl: string;
+  /** Optional Nocki API base URL. Defaults to https://api.nocki.com.br. */
+  baseUrl?: string;
   /** Bot token ("nocki_bot_…"). */
   token: string;
   /** How many times to retry a 429, waiting retry_after. Default: 3. */
@@ -52,12 +61,13 @@ export class Client {
   private readonly onRateLimit?: (limit: RateLimit) => void;
   private readonly fetchImpl: typeof fetch;
 
-  constructor(options: ClientOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
-    this.token = options.token;
-    this.maxRetries = options.maxRetries ?? 3;
-    this.onRateLimit = options.onRateLimit;
-    this.fetchImpl = options.fetch ?? fetch;
+  constructor(options: ClientOptions | string) {
+    const opts = typeof options === "string" ? { token: options } : options;
+    this.baseUrl = resolveBaseUrl(opts.baseUrl);
+    this.token = opts.token;
+    this.maxRetries = opts.maxRetries ?? 3;
+    this.onRateLimit = opts.onRateLimit;
+    this.fetchImpl = opts.fetch ?? fetch;
   }
 
   /** `auth` is false on follow-up routes, which authenticate with the interaction token. */
@@ -91,7 +101,7 @@ export class Client {
       const error = new ApiError(
         res.status,
         payload.error?.code ?? "unknown",
-        payload.error?.message ?? `erro ${res.status}`,
+        payload.error?.message ?? `error ${res.status}`,
         payload.retry_after ?? 0,
         payload.global ?? false,
       );
@@ -112,6 +122,47 @@ export class Client {
     return out.channels;
   }
 
+  /** Creates a text or voice channel in the server (requires ChannelCreate). */
+  createChannel(serverId: string, name: string, type: ChannelType = "text"): Promise<Channel> {
+    return this.request("POST", `/api/public/v1/servers/${encodeURIComponent(serverId)}/channels`, { name, type });
+  }
+
+  /** Lists server members and their assigned role IDs (limit 1..200, default 50). */
+  async members(serverId: string, limit?: number): Promise<Member[]> {
+    const query = limit ? `?limit=${encodeURIComponent(String(limit))}` : "";
+    const out = await this.request<{ members: Member[] }>("GET", `/api/public/v1/servers/${encodeURIComponent(serverId)}/members${query}`);
+    return out.members;
+  }
+
+  /** Lists the roles defined in a server, ordered by position descending. */
+  async roles(serverId: string): Promise<Role[]> {
+    const out = await this.request<{ roles: Role[] }>("GET", `/api/public/v1/servers/${encodeURIComponent(serverId)}/roles`);
+    return out.roles;
+  }
+
+  /** Assigns a role to a server member (requires RoleManage). */
+  async addMemberRole(serverId: string, userId: string, roleId: string): Promise<void> {
+    await this.request(
+      "PUT",
+      `/api/public/v1/servers/${encodeURIComponent(serverId)}/members/${encodeURIComponent(userId)}/roles/${encodeURIComponent(roleId)}`,
+    );
+  }
+
+  /** Removes a role from a server member (requires RoleManage). */
+  async removeMemberRole(serverId: string, userId: string, roleId: string): Promise<void> {
+    await this.request(
+      "DELETE",
+      `/api/public/v1/servers/${encodeURIComponent(serverId)}/members/${encodeURIComponent(userId)}/roles/${encodeURIComponent(roleId)}`,
+    );
+  }
+
+  /** Reads recent messages in a text channel (limit 1..100, default 25, requires ChannelRead). */
+  async messages(channelId: string, limit?: number): Promise<Message[]> {
+    const query = limit ? `?limit=${encodeURIComponent(String(limit))}` : "";
+    const out = await this.request<{ messages: Message[] }>("GET", `/api/public/v1/channels/${encodeURIComponent(channelId)}/messages${query}`);
+    return out.messages;
+  }
+
   /** Posts in the channel as the bot. */
   sendMessage(channelId: string, data: MessageData): Promise<Message> {
     return this.request("POST", `/api/public/v1/channels/${encodeURIComponent(channelId)}/messages`, data);
@@ -120,6 +171,37 @@ export class Client {
   /** Replaces the text and/or components of one of the bot's messages. */
   async editMessage(channelId: string, messageId: string, data: MessageData): Promise<void> {
     await this.request("PATCH", `/api/public/v1/channels/${encodeURIComponent(channelId)}/messages/${encodeURIComponent(messageId)}`, data);
+  }
+
+  /** Deletes a message (bot's own messages, or any message with MessageManage). */
+  async deleteMessage(channelId: string, messageId: string): Promise<void> {
+    await this.request("DELETE", `/api/public/v1/channels/${encodeURIComponent(channelId)}/messages/${encodeURIComponent(messageId)}`);
+  }
+
+  /** Adds an emoji reaction to a message as the bot. */
+  async addReaction(channelId: string, messageId: string, emoji: string): Promise<void> {
+    await this.request(
+      "PUT",
+      `/api/public/v1/channels/${encodeURIComponent(channelId)}/messages/${encodeURIComponent(messageId)}/reactions/${encodeURIComponent(emoji)}`,
+    );
+  }
+
+  /** Removes the bot's emoji reaction from a message. */
+  async removeReaction(channelId: string, messageId: string, emoji: string): Promise<void> {
+    await this.request(
+      "DELETE",
+      `/api/public/v1/channels/${encodeURIComponent(channelId)}/messages/${encodeURIComponent(messageId)}/reactions/${encodeURIComponent(emoji)}`,
+    );
+  }
+
+  /** Pins a message in the channel (requires MessageManage). */
+  async pinMessage(channelId: string, messageId: string): Promise<void> {
+    await this.request("PUT", `/api/public/v1/channels/${encodeURIComponent(channelId)}/pins/${encodeURIComponent(messageId)}`);
+  }
+
+  /** Unpins a message in the channel (requires MessageManage). */
+  async unpinMessage(channelId: string, messageId: string): Promise<void> {
+    await this.request("DELETE", `/api/public/v1/channels/${encodeURIComponent(channelId)}/pins/${encodeURIComponent(messageId)}`);
   }
 
   async globalCommands(appId: string): Promise<Command[]> {

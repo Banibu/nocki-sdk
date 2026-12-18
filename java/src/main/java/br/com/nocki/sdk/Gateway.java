@@ -75,8 +75,13 @@ public final class Gateway {
     private volatile boolean stopped;
     private volatile ExecutorService pool;
 
+    /** Connects to the official Nocki API (or {@code NOCKI_API} if set). */
+    public Gateway(String token) {
+        this(null, token);
+    }
+
     public Gateway(String baseUrl, String token) {
-        this.baseUrl = baseUrl.replaceAll("/+$", "");
+        this.baseUrl = NockiClient.resolveBaseUrl(baseUrl);
         this.token = token;
     }
 

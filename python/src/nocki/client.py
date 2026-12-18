@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import math
+import os
 from dataclasses import dataclass
 from typing import Any, Callable
 from urllib.parse import quote
@@ -12,6 +13,12 @@ from urllib.parse import quote
 import aiohttp
 
 USER_AGENT = "nocki-sdk-python/0.1"
+DEFAULT_BASE_URL = "https://api.nocki.com.br"
+
+
+def resolve_base_url(base_url: str | None = None) -> str:
+    raw = (base_url or os.environ.get("NOCKI_API") or DEFAULT_BASE_URL).strip()
+    return raw.rstrip("/")
 
 
 @dataclass
@@ -51,16 +58,23 @@ class Client:
 
     def __init__(
         self,
-        base_url: str,
-        token: str,
+        token_or_base_url: str,
+        token: str | None = None,
         *,
+        base_url: str | None = None,
         max_retries: int = 3,
         timeout: float = 15.0,
         on_rate_limit: Callable[[RateLimit], None] | None = None,
         session: aiohttp.ClientSession | None = None,
     ):
-        self.base_url = base_url.rstrip("/")
-        self.token = token
+        if token is None:
+            resolved_token = token_or_base_url
+            resolved_base = resolve_base_url(base_url)
+        else:
+            resolved_token = token
+            resolved_base = resolve_base_url(token_or_base_url)
+        self.base_url = resolved_base
+        self.token = resolved_token
         #: How many times to retry a call that got a 429, waiting retry_after.
         self.max_retries = max_retries
         self.on_rate_limit = on_rate_limit
@@ -125,6 +139,41 @@ class Client:
         out = await self.request("GET", f"/api/public/v1/servers/{_path(server_id)}/channels")
         return (out or {}).get("channels", [])
 
+    async def create_channel(self, server_id: str, name: str, type: str = "text") -> dict[str, Any]:
+        """Creates a text or voice channel in the server (requires CHANNEL_CREATE)."""
+        return await self.request("POST", f"/api/public/v1/servers/{_path(server_id)}/channels", {"name": name, "type": type})
+
+    async def members(self, server_id: str, *, limit: int | None = None) -> list[dict[str, Any]]:
+        """Lists server members and their role IDs (limit 1..200)."""
+        query = f"?limit={limit}" if limit else ""
+        out = await self.request("GET", f"/api/public/v1/servers/{_path(server_id)}/members{query}")
+        return (out or {}).get("members", [])
+
+    async def roles(self, server_id: str) -> list[dict[str, Any]]:
+        """Lists the roles defined in a server."""
+        out = await self.request("GET", f"/api/public/v1/servers/{_path(server_id)}/roles")
+        return (out or {}).get("roles", [])
+
+    async def add_member_role(self, server_id: str, user_id: str, role_id: str) -> None:
+        """Assigns a role to a server member (requires ROLE_MANAGE)."""
+        await self.request(
+            "PUT",
+            f"/api/public/v1/servers/{_path(server_id)}/members/{_path(user_id)}/roles/{_path(role_id)}",
+        )
+
+    async def remove_member_role(self, server_id: str, user_id: str, role_id: str) -> None:
+        """Removes a role from a server member (requires ROLE_MANAGE)."""
+        await self.request(
+            "DELETE",
+            f"/api/public/v1/servers/{_path(server_id)}/members/{_path(user_id)}/roles/{_path(role_id)}",
+        )
+
+    async def messages(self, channel_id: str, *, limit: int | None = None) -> list[dict[str, Any]]:
+        """Reads recent messages in a text channel (limit 1..100, requires CHANNEL_READ)."""
+        query = f"?limit={limit}" if limit else ""
+        out = await self.request("GET", f"/api/public/v1/channels/{_path(channel_id)}/messages{query}")
+        return (out or {}).get("messages", [])
+
     async def send_message(self, channel_id: str, data: dict[str, Any] | str) -> dict[str, Any]:
         """Posts in the channel as the bot. ``data``: text or ``message(...)``."""
         body = {"content": data} if isinstance(data, str) else data
@@ -134,6 +183,32 @@ class Client:
         """Replaces the text and/or components of one of the bot's messages."""
         body = {"content": data} if isinstance(data, str) else data
         await self.request("PATCH", f"/api/public/v1/channels/{_path(channel_id)}/messages/{_path(message_id)}", body)
+
+    async def delete_message(self, channel_id: str, message_id: str) -> None:
+        """Deletes a message (bot's own messages, or any message with MESSAGE_MANAGE)."""
+        await self.request("DELETE", f"/api/public/v1/channels/{_path(channel_id)}/messages/{_path(message_id)}")
+
+    async def add_reaction(self, channel_id: str, message_id: str, emoji: str) -> None:
+        """Adds an emoji reaction to a message as the bot."""
+        await self.request(
+            "PUT",
+            f"/api/public/v1/channels/{_path(channel_id)}/messages/{_path(message_id)}/reactions/{_path(emoji)}",
+        )
+
+    async def remove_reaction(self, channel_id: str, message_id: str, emoji: str) -> None:
+        """Removes the bot's emoji reaction from a message."""
+        await self.request(
+            "DELETE",
+            f"/api/public/v1/channels/{_path(channel_id)}/messages/{_path(message_id)}/reactions/{_path(emoji)}",
+        )
+
+    async def pin_message(self, channel_id: str, message_id: str) -> None:
+        """Pins a message in the channel (requires MESSAGE_MANAGE)."""
+        await self.request("PUT", f"/api/public/v1/channels/{_path(channel_id)}/pins/{_path(message_id)}")
+
+    async def unpin_message(self, channel_id: str, message_id: str) -> None:
+        """Unpins a message in the channel (requires MESSAGE_MANAGE)."""
+        await self.request("DELETE", f"/api/public/v1/channels/{_path(channel_id)}/pins/{_path(message_id)}")
 
     # --- commands ---
 

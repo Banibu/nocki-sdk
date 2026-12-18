@@ -23,6 +23,7 @@ __all__ = [
     "RESPONSE_UPDATE_MESSAGE", "RESPONSE_AUTOCOMPLETE", "RESPONSE_MODAL",
     "display_name", "Interaction", "Response",
     "message", "reply", "text", "ephemeral", "defer", "defer_update", "update", "show_modal", "suggest",
+    "Permissions", "CommandBuilder", "MessageBuilder", "ModalBuilder",
 ]
 
 # --- Command options ----------------------------------------------------------
@@ -354,3 +355,113 @@ def suggest(*choices: tuple[str, Any]) -> Response:
         RESPONSE_AUTOCOMPLETE,
         {"choices": [{"name": name, "value": value} for name, value in choices[:25]]},
     )
+
+
+# --- Permissions & fluent builders -------------------------------------------
+
+
+class Permissions:
+    """Permission bit flags used in install URLs, roles, and command restrictions."""
+
+    SERVER_MANAGE = 1 << 0
+    MEMBER_KICK = 1 << 3
+    MEMBER_BAN = 1 << 4
+    ROLE_MANAGE = 1 << 5
+    CHANNEL_CREATE = 1 << 6
+    CHANNEL_MANAGE = 1 << 7
+    CHANNEL_DELETE = 1 << 8
+    CHANNEL_READ = 1 << 9
+    CHANNEL_WRITE = 1 << 10
+    MESSAGE_SEND = 1 << 11
+    MESSAGE_MANAGE = 1 << 12
+
+    @staticmethod
+    def combine(*bits: int) -> int:
+        mask = 0
+        for bit in bits:
+            mask |= bit
+        return mask
+
+    @staticmethod
+    def has(mask: int, bit: int) -> bool:
+        return (mask & bit) == bit
+
+
+class CommandBuilder:
+    """Fluent builder for slash commands."""
+
+    def __init__(self, name: str, description: str):
+        self._name = name
+        self._description = description
+        self._options: list[dict[str, Any]] = []
+        self._required_permissions = 0
+
+    def option(
+        self,
+        name: str,
+        description: str,
+        type: OptionType = "string",
+        *,
+        required: bool = False,
+        choices: list[str] | None = None,
+        autocomplete: bool = False,
+    ) -> "CommandBuilder":
+        self._options.append(option(name, description, type, required=required, choices=choices, autocomplete=autocomplete))
+        return self
+
+    def required_permissions(self, *bits: int) -> "CommandBuilder":
+        self._required_permissions = Permissions.combine(*bits)
+        return self
+
+    def build(self) -> dict[str, Any]:
+        return command(self._name, self._description, self._options, required_permissions=self._required_permissions)
+
+
+class MessageBuilder:
+    """Fluent builder for messages with text, ephemeral flag, and action rows."""
+
+    def __init__(self, content: str = ""):
+        self._content = content
+        self._ephemeral = False
+        self._rows: list[dict[str, Any]] | None = None
+
+    def content(self, value: str) -> "MessageBuilder":
+        self._content = value
+        return self
+
+    def ephemeral(self, flag: bool = True) -> "MessageBuilder":
+        self._ephemeral = flag
+        return self
+
+    def add_row(self, *children: dict[str, Any]) -> "MessageBuilder":
+        if self._rows is None:
+            self._rows = []
+        self._rows.append(row(*children))
+        return self
+
+    def clear_components(self) -> "MessageBuilder":
+        self._rows = []
+        return self
+
+    def build(self) -> dict[str, Any]:
+        return message(self._content, ephemeral=self._ephemeral, components=self._rows)
+
+
+class ModalBuilder:
+    """Fluent builder for interaction modals."""
+
+    def __init__(self, custom_id: str, title: str):
+        self._custom_id = custom_id
+        self._title = title
+        self._rows: list[dict[str, Any]] = []
+
+    def short_field(self, custom_id: str, label: str, **kwargs: Any) -> "ModalBuilder":
+        self._rows.append(row(text_input(custom_id, label, INPUT_SHORT, **kwargs)))
+        return self
+
+    def paragraph_field(self, custom_id: str, label: str, **kwargs: Any) -> "ModalBuilder":
+        self._rows.append(row(text_input(custom_id, label, INPUT_PARAGRAPH, **kwargs)))
+        return self
+
+    def build_response(self) -> Response:
+        return show_modal(self._custom_id, self._title, *self._rows)

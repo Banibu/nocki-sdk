@@ -9,6 +9,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -29,10 +30,29 @@ type Client struct {
 	OnRateLimit func(RateLimit)
 }
 
-// NewClient builds a client.
+// DefaultBaseURL is the official Nocki API base URL used when none is specified.
+const DefaultBaseURL = "https://api.nocki.com.br"
+
+func resolveBaseURL(baseURL string) string {
+	base := strings.TrimSpace(baseURL)
+	if base == "" {
+		base = strings.TrimSpace(os.Getenv("NOCKI_API"))
+	}
+	if base == "" {
+		base = DefaultBaseURL
+	}
+	return strings.TrimRight(base, "/")
+}
+
+// New builds a client pointing to the official Nocki API (or NOCKI_API if set).
+func New(token string) *Client {
+	return NewClient("", token)
+}
+
+// NewClient builds a client with an explicit base URL (empty uses DefaultBaseURL).
 func NewClient(baseURL, token string) *Client {
 	return &Client{
-		BaseURL:    strings.TrimRight(baseURL, "/"),
+		BaseURL:    resolveBaseURL(baseURL),
 		Token:      token,
 		HTTP:       &http.Client{Timeout: 15 * time.Second},
 		MaxRetries: 3,
@@ -167,6 +187,66 @@ func (c *Client) Channels(ctx context.Context, serverID string) ([]Channel, erro
 	return out.Channels, err
 }
 
+// CreateChannel creates a text or voice channel in the server (requires PermChannelCreate).
+func (c *Client) CreateChannel(ctx context.Context, serverID, name, channelType string) (Channel, error) {
+	if channelType == "" {
+		channelType = "text"
+	}
+	var out Channel
+	err := c.do(ctx, http.MethodPost, "/api/public/v1/servers/"+url.PathEscape(serverID)+"/channels",
+		map[string]string{"name": name, "type": channelType}, &out, true)
+	return out, err
+}
+
+// Members lists members of a server (limit 1..200; 0 uses the server default of 50).
+func (c *Client) Members(ctx context.Context, serverID string, limit int) ([]Member, error) {
+	path := "/api/public/v1/servers/" + url.PathEscape(serverID) + "/members"
+	if limit > 0 {
+		path += "?limit=" + strconv.Itoa(limit)
+	}
+	var out struct {
+		Members []Member `json:"members"`
+	}
+	err := c.do(ctx, http.MethodGet, path, nil, &out, true)
+	return out.Members, err
+}
+
+// Roles lists the roles defined in a server.
+func (c *Client) Roles(ctx context.Context, serverID string) ([]Role, error) {
+	var out struct {
+		Roles []Role `json:"roles"`
+	}
+	err := c.do(ctx, http.MethodGet, "/api/public/v1/servers/"+url.PathEscape(serverID)+"/roles", nil, &out, true)
+	return out.Roles, err
+}
+
+// AddMemberRole assigns a role to a member (requires PermRoleManage).
+func (c *Client) AddMemberRole(ctx context.Context, serverID, userID, roleID string) error {
+	return c.do(ctx, http.MethodPut,
+		"/api/public/v1/servers/"+url.PathEscape(serverID)+"/members/"+url.PathEscape(userID)+"/roles/"+url.PathEscape(roleID),
+		nil, nil, true)
+}
+
+// RemoveMemberRole removes a role from a member (requires PermRoleManage).
+func (c *Client) RemoveMemberRole(ctx context.Context, serverID, userID, roleID string) error {
+	return c.do(ctx, http.MethodDelete,
+		"/api/public/v1/servers/"+url.PathEscape(serverID)+"/members/"+url.PathEscape(userID)+"/roles/"+url.PathEscape(roleID),
+		nil, nil, true)
+}
+
+// Messages lists recent messages in a text channel (limit 1..100; 0 uses default 25).
+func (c *Client) Messages(ctx context.Context, channelID string, limit int) ([]Message, error) {
+	path := "/api/public/v1/channels/" + url.PathEscape(channelID) + "/messages"
+	if limit > 0 {
+		path += "?limit=" + strconv.Itoa(limit)
+	}
+	var out struct {
+		Messages []Message `json:"messages"`
+	}
+	err := c.do(ctx, http.MethodGet, path, nil, &out, true)
+	return out.Messages, err
+}
+
 // SendMessage posts in the channel as the bot. Ephemeral does not apply here
 // (only in interaction responses).
 func (c *Client) SendMessage(ctx context.Context, channelID string, data MessageData) (Message, error) {
@@ -186,6 +266,38 @@ func (c *Client) EditMessage(ctx context.Context, channelID, messageID string, d
 	}
 	return c.do(ctx, http.MethodPatch,
 		"/api/public/v1/channels/"+url.PathEscape(channelID)+"/messages/"+url.PathEscape(messageID), body, nil, true)
+}
+
+// DeleteMessage deletes a message (bot's own messages, or any message with PermMessageManage).
+func (c *Client) DeleteMessage(ctx context.Context, channelID, messageID string) error {
+	return c.do(ctx, http.MethodDelete,
+		"/api/public/v1/channels/"+url.PathEscape(channelID)+"/messages/"+url.PathEscape(messageID), nil, nil, true)
+}
+
+// AddReaction adds an emoji reaction to a message as the bot.
+func (c *Client) AddReaction(ctx context.Context, channelID, messageID, emoji string) error {
+	return c.do(ctx, http.MethodPut,
+		"/api/public/v1/channels/"+url.PathEscape(channelID)+"/messages/"+url.PathEscape(messageID)+"/reactions/"+url.PathEscape(emoji),
+		nil, nil, true)
+}
+
+// RemoveReaction removes the bot's emoji reaction from a message.
+func (c *Client) RemoveReaction(ctx context.Context, channelID, messageID, emoji string) error {
+	return c.do(ctx, http.MethodDelete,
+		"/api/public/v1/channels/"+url.PathEscape(channelID)+"/messages/"+url.PathEscape(messageID)+"/reactions/"+url.PathEscape(emoji),
+		nil, nil, true)
+}
+
+// PinMessage pins a message in the channel (requires PermMessageManage).
+func (c *Client) PinMessage(ctx context.Context, channelID, messageID string) error {
+	return c.do(ctx, http.MethodPut,
+		"/api/public/v1/channels/"+url.PathEscape(channelID)+"/pins/"+url.PathEscape(messageID), nil, nil, true)
+}
+
+// UnpinMessage unpins a message in the channel (requires PermMessageManage).
+func (c *Client) UnpinMessage(ctx context.Context, channelID, messageID string) error {
+	return c.do(ctx, http.MethodDelete,
+		"/api/public/v1/channels/"+url.PathEscape(channelID)+"/pins/"+url.PathEscape(messageID), nil, nil, true)
 }
 
 // GlobalCommands reads the application's global commands.

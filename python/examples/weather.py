@@ -1,11 +1,12 @@
 """Example bot: /weather with autocomplete and deferral, /poll with buttons and a modal.
 
 Environment:
-    NOCKI_URL         e.g. http://localhost:8080
+    NOCKI_API         API base URL (default: https://api.nocki.com.br; also accepts NOCKI_URL)
     NOCKI_BOT_TOKEN   the bot token from the portal
     NOCKI_APP_ID      the application id
     NOCKI_PUBLIC_KEY  the application's public key (hex)
     NOCKI_GATEWAY=1   also print gateway events
+    EXAMPLE_PORT      HTTP port for /interactions (default: 8787)
 
 Run: python examples/weather.py  (then set http://<this machine>:8787/interactions
 as the interactions URL in the portal).
@@ -16,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import os
 import random
+import sys
 
 from aiohttp import web
 
@@ -23,8 +25,16 @@ import nocki
 
 CITIES = ["Amsterdam", "Berlin", "Lisbon", "London", "Madrid", "New York", "Paris", "Recife", "São Paulo", "Tokyo"]
 
-client = nocki.Client(os.environ["NOCKI_URL"], os.environ["NOCKI_BOT_TOKEN"])
-server = nocki.InteractionServer(os.environ["NOCKI_PUBLIC_KEY"])
+API_URL = os.environ.get("NOCKI_API") or os.environ.get("NOCKI_URL") or "https://api.nocki.com.br"
+BOT_TOKEN = os.environ.get("NOCKI_BOT_TOKEN", "")
+APP_ID = os.environ.get("NOCKI_APP_ID", "")
+PUBLIC_KEY = os.environ.get("NOCKI_PUBLIC_KEY", "")
+
+if not BOT_TOKEN or not APP_ID or not PUBLIC_KEY:
+    sys.exit("set NOCKI_APP_ID, NOCKI_BOT_TOKEN and NOCKI_PUBLIC_KEY (shown in the Developer Portal)")
+
+client = nocki.Client(API_URL, BOT_TOKEN)
+server = nocki.InteractionServer(PUBLIC_KEY)
 
 COMMANDS = [
     nocki.command("weather", "Weather in a city", [nocki.option("city", "Which city", required=True, autocomplete=True)]),
@@ -92,9 +102,9 @@ def comment(interaction: nocki.Interaction):
 
 
 async def on_startup(_app: web.Application) -> None:
-    await client.set_global_commands(os.environ["NOCKI_APP_ID"], COMMANDS)
+    await client.set_global_commands(APP_ID, COMMANDS)
     if os.environ.get("NOCKI_GATEWAY") == "1":
-        gateway = nocki.Gateway(os.environ["NOCKI_URL"], os.environ["NOCKI_BOT_TOKEN"], intents=nocki.INTENT_SERVER_MESSAGES)
+        gateway = nocki.Gateway(API_URL, BOT_TOKEN, intents=nocki.INTENT_SERVER_MESSAGES)
         gateway.on_event(lambda event: print(f"[shard {event.shard}] {event.name}"))
         asyncio.get_running_loop().create_task(gateway.run())
 
@@ -108,4 +118,4 @@ app.on_startup.append(on_startup)
 app.on_cleanup.append(on_cleanup)
 
 if __name__ == "__main__":
-    web.run_app(app, port=8787)
+    web.run_app(app, port=int(os.environ.get("EXAMPLE_PORT", "8787")))

@@ -102,6 +102,55 @@ type Channel struct {
 	Type string `json:"type"`
 }
 
+// Member is a server member with their assigned role IDs.
+type Member struct {
+	ID          string   `json:"id"`
+	Username    string   `json:"username"`
+	DisplayName *string  `json:"display_name,omitempty"`
+	Nickname    *string  `json:"nickname,omitempty"`
+	Bot         bool     `json:"bot,omitempty"`
+	RoleIDs     []string `json:"role_ids"`
+}
+
+// Role is a server role with its permission bitmask.
+type Role struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Color       string `json:"color,omitempty"`
+	Position    int    `json:"position"`
+	Permissions uint64 `json:"permissions"`
+	IsDefault   bool   `json:"is_default,omitempty"`
+}
+
+// Permission bit flags used in install URLs, roles, and command restrictions.
+const (
+	PermServerManage  uint64 = 1 << 0
+	PermMemberKick    uint64 = 1 << 3
+	PermMemberBan     uint64 = 1 << 4
+	PermRoleManage    uint64 = 1 << 5
+	PermChannelCreate uint64 = 1 << 6
+	PermChannelManage uint64 = 1 << 7
+	PermChannelDelete uint64 = 1 << 8
+	PermChannelRead   uint64 = 1 << 9
+	PermChannelWrite  uint64 = 1 << 10
+	PermMessageSend   uint64 = 1 << 11
+	PermMessageManage uint64 = 1 << 12
+)
+
+// CombinePermissions merges multiple permission bits into one mask.
+func CombinePermissions(bits ...uint64) uint64 {
+	var mask uint64
+	for _, b := range bits {
+		mask |= b
+	}
+	return mask
+}
+
+// HasPermission reports whether mask includes bit.
+func HasPermission(mask, bit uint64) bool {
+	return mask&bit == bit
+}
+
 /* --------------------------------------------------------------------- */
 /* Components                                                             */
 

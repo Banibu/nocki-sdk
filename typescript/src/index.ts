@@ -6,6 +6,7 @@
 //
 // Full documentation: <your Nocki>/applications/docs.
 export * from "./types.js";
+export * from "./builders.js";
 export * from "./client.js";
 export * from "./server.js";
 export * from "./gateway.js";

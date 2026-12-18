@@ -1,5 +1,5 @@
 // The event gateway: one connection per shard, with heartbeat and RESUME.
-import { Client } from "./client.js";
+import { Client, resolveBaseUrl } from "./client.js";
 import type { Message } from "./types.js";
 
 export const Intents = {
@@ -58,7 +58,8 @@ interface SocketLike {
 type SocketFactory = new (url: string) => SocketLike;
 
 export interface GatewayOptions {
-  baseUrl: string;
+  /** Optional Nocki API base URL. Defaults to https://api.nocki.com.br. */
+  baseUrl?: string;
   token: string;
   intents: number;
   /** 0 or absent: asks GET /gateway/bot. */
@@ -94,7 +95,7 @@ export class Gateway {
   }
 
   private url(): string {
-    return this.options.baseUrl.replace(/\/+$/, "").replace(/^http/, "ws") + "/api/public/v1/gateway";
+    return resolveBaseUrl(this.options.baseUrl).replace(/^http/, "ws") + "/api/public/v1/gateway";
   }
 
   private log(message: string) {
